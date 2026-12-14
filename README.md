@@ -55,7 +55,7 @@ By default anyone with the link can open the page. The content is a draft of the
 
 ## How reviewers use it
 
-- **Summary** shows question counts per tab and the 20 inconsistencies found in the spreadsheet. Click a row to open that tab.
+- **Summary** shows question counts per tab and the inconsistencies found in the spreadsheet. Click a row to open that tab.
 - **Side by side** steps through the tabs with the current form on the left and the proposed form on the right. Questions that move tab sit next to their new home.
 - Answer questions to see conditional follow-ups appear. Tick **Show all conditional branches** to see every follow-up at once.
 - Untick **Show review notes** to see the two forms without tags or notes.
