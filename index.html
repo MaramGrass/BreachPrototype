@@ -44,6 +44,16 @@ main{padding:18px;max-width:1500px;margin:0 auto}
 .formtitle{color:var(--title);font-size:26px;margin:16px 0 6px;font-weight:700}
 h3.sec{font-size:26px;font-weight:400;margin:16px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line);font-family:Arial,Helvetica,sans-serif}
 h4.sub{font-size:19px;font-weight:400;margin:22px 0 6px;color:#212529}
+.introtext{font-size:14.5px;line-height:1.55;color:#212529;background:#f3f6fb;border-left:3px solid var(--navy);padding:10px 14px;margin:16px 0 10px}
+.introtext p{margin:0 0 6px}.introtext p:last-child{margin:0}
+a.lnk{color:#0d6efd;cursor:pointer;text-decoration:underline}
+.fgroup{margin:0 0 18px}
+.fgroup h3{font-size:16px;font-weight:700;margin:0 0 8px;color:var(--navy)}
+.fitem{display:grid;grid-template-columns:72px 1fr;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.fitem .fnum a{color:#0d6efd;cursor:pointer;text-decoration:underline;font-weight:700;font-size:13.5px}
+.fitem .fq{font-size:13px;color:#5b6475;margin:0 0 3px}
+.fitem .ft{font-size:14px;color:#212529;margin:0}
+@media (max-width:600px){.fitem{grid-template-columns:1fr}}
 .tabtag{display:block;margin:16px 0 0;font-size:12px;color:var(--muted)}
 .q{padding:9px 0 11px 18px;position:relative}
 .q.ghost{opacity:.4}
@@ -133,6 +143,7 @@ table.sum tr:hover td{background:#f8f9fa;cursor:pointer}
     <h1>Personal Data Breach Report Form <span style="font-weight:400;color:var(--muted);font-size:13px">current vs proposed (Draft 3)</span></h1>
     <div class="seg" id="viewSeg">
       <button data-v="summary">Summary</button>
+      <button data-v="flags">Things to check</button>
       <button data-v="compare">Side by side</button>
       <button data-v="old">Current only</button>
       <button data-v="new">Proposed only</button>
@@ -251,6 +262,7 @@ function renderNewQ(q, Q, A){
   if(q.kind==='admin' && !S.showAdmin) return '';
   const vis = visible(q,A,Q);
   if(!vis && !S.showAll) return '';
+  if(q.kind==='header' && q.label.length>120) return `<div class="introtext">${paras(q.label).map(p=>`<p>${esc(p)}</p>`).join('')}</div>`;
   if(q.kind==='header') return `<h4 class="sub">${esc(q.label)}${S.ann&&q.flags?` <span class="chip c-flag">check</span>`:''}</h4>`;
   const ghost = !vis ? ' ghost' : '';
   const chips=[];
@@ -388,20 +400,29 @@ function summary(){
   <tbody>${rows}<tr style="font-weight:700"><td>Total</td><td class="n">${tot.o}</td><td class="n">${tot.top}</td><td class="n">${tot.n}</td><td class="n">${tot.nw}</td><td class="n">${tot.ch}</td><td class="n">${tot.rm}</td><td class="n">${tot.ds}</td><td class="n">${tot.fl}</td></tr></tbody></table>
   <p style="font-size:12.5px;color:#5b6475;padding:0 14px 12px;margin:8px 0 0">Counts exclude headers, info text, tick-box confirmations and admin-only fields. 'Always shown' means questions with no condition attached. Click a row to open that tab side by side.</p></div>
   <div class="card"><h2>Things to check in the spreadsheet (${flags.length})</h2>
-  <p>Spotted while building this. Each is also shown in red on the question itself.</p>
-  <ul class="flaglist">${flags.map(x=>`<li><a data-jump="${x.si+2}" data-qid="${x.q.id}">${esc(x.q.num||NEW.sections[x.si].title)}</a> ${esc(x.f)}</li>`).join('')}</ul></div>`;
+  <p>Spotted while building this. The full list is on the <a class="lnk" data-v="flags">Things to check</a> tab, and each is also shown in red on the question itself.</p></div>`;
+}
+function flagsView(){
+  const groups=NEW.sections.map((s,si)=>({s,si,items:s.rows.flatMap(q=>(q.flags||[]).map(f=>({q,f})))})).filter(g=>g.items.length);
+  const total=groups.reduce((a,g)=>a+g.items.length,0);
+  return `<div class="card"><h2>Things to check in the spreadsheet (${total})</h2>
+    <p>Inconsistencies and open questions spotted while building this prototype from the spreadsheet. Click a question number to see it in the proposed form.</p></div>
+  <div class="card">${groups.map(g=>`<div class="fgroup"><h3>${esc(g.s.title)} (${g.items.length})</h3>${g.items.map(x=>`<div class="fitem">
+    <div class="fnum"><a data-jump="${g.si+2}" data-qid="${x.q.id}">${esc(x.q.num||'Tab')}</a></div>
+    <div><p class="fq">${esc(paras(x.q.label)[0]||'')}</p><p class="ft">${esc(x.f)}</p></div></div>`).join('')}</div>`).join('')}</div>`;
 }
 
 /* ---------- main render ---------- */
 function render(){
   document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   const nav=$('#steps');
-  nav.style.display = S.view==='summary'?'none':'flex';
+  nav.style.display = (S.view==='summary'||S.view==='flags')?'none':'flex';
   nav.innerHTML = STEPS.map((s,i)=>{
     const fl = s.i!==undefined ? NEW.sections[s.i].rows.reduce((a,q)=>a+(q.flags?q.flags.length:0),0) : 0;
     return `<button data-step="${i}" class="${i===S.step?'on':''}">${esc(s.label)}${S.ann&&fl&&S.view!=='old'?`<span class="dot" title="Items to check">${fl}</span>`:''}</button>`}).join('');
   const m=$('#main');
   if(S.view==='summary'){ m.innerHTML=summary(); bindSummary(); return }
+  if(S.view==='flags'){ m.innerHTML=flagsView(); return }
   const st=STEPS[S.step];
   const panes = S.view==='compare' ? oldPane(st)+newPane(st) : S.view==='old' ? oldPane(st) : newPane(st);
   m.innerHTML = `<div class="panes ${S.view==='compare'?'':'single'}">${panes}</div>
@@ -436,7 +457,7 @@ document.addEventListener('input', e=>{
   if(t.dataset.side && (t.tagName==='TEXTAREA'||t.type==='text')) S.A[t.dataset.side][t.dataset.q]=t.value;
 });
 document.addEventListener('click', e=>{
-  const b=e.target.closest('button,[data-go],[data-jump]'); if(!b) return;
+  const b=e.target.closest('button,[data-go],[data-jump],a[data-v]'); if(!b) return;
   if(b.dataset.v){ S.view=b.dataset.v; store.set('view',S.view); render(); window.scrollTo(0,0); return }
   if(b.dataset.step!==undefined){ S.step=+b.dataset.step; store.set('step',S.step); render(); window.scrollTo(0,0); return }
   if(b.dataset.nav){ S.step=Math.max(0,Math.min(STEPS.length-1,S.step+ +b.dataset.nav)); store.set('step',S.step); render(); window.scrollTo(0,0); return }
